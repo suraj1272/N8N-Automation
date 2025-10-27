@@ -21,10 +21,9 @@ function TopicViewPage() {
   const { user, logout } = useAuth();
   const [topic, setTopic] = useState("");
   const [data, setData] = useState({
-    modules: [],
-    quiz: [],
-    coding_problems: [],
-    youtube_videos: [],
+    levels: {},
+    totalModules: 0,
+    totalQuizzes: 0,
   });
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -49,33 +48,35 @@ function TopicViewPage() {
       const response = await api.get(`/api/search/${id}`);
       const res = await response.json();
 
-      let mergedModules = [];
-      let mergedQuizzes = [];
-      let mergedCoding = [];
-      let mergedVideos = [];
+      let levels = res.data?.levels || {};
 
-      if (res.data) {
-        mergedModules = Array.isArray(res.data.modules) ? res.data.modules : [];
-        mergedQuizzes = Array.isArray(res.data.quiz) ? res.data.quiz : [];
-        mergedCoding = Array.isArray(res.data.coding_problems) ? res.data.coding_problems : [];
-        mergedVideos = Array.isArray(res.data.youtube_videos) ? res.data.youtube_videos : [];
-
-        if (res.data.levels) {
-          Object.values(res.data.levels).forEach(level => {
-            if (Array.isArray(level.modules)) mergedModules.push(...level.modules);
-            if (Array.isArray(level.quiz)) mergedQuizzes.push(...level.quiz);
-            if (Array.isArray(level.coding_problems)) mergedCoding.push(...level.coding_problems);
-            if (Array.isArray(level.youtube_videos)) mergedVideos.push(...level.youtube_videos);
-          });
-        }
+      // Add top-level data as "General" level if exists
+      if (res.data?.modules && Array.isArray(res.data.modules) && res.data.modules.length > 0) {
+        levels["General"] = levels["General"] || {};
+        levels["General"].modules = (levels["General"].modules || []).concat(res.data.modules);
       }
+      if (res.data?.quiz && Array.isArray(res.data.quiz) && res.data.quiz.length > 0) {
+        levels["General"] = levels["General"] || {};
+        levels["General"].quiz = (levels["General"].quiz || []).concat(res.data.quiz);
+      }
+      if (res.data?.coding_problems && Array.isArray(res.data.coding_problems) && res.data.coding_problems.length > 0) {
+        levels["General"] = levels["General"] || {};
+        levels["General"].coding_problems = (levels["General"].coding_problems || []).concat(res.data.coding_problems);
+      }
+      if (res.data?.youtube_videos && Array.isArray(res.data.youtube_videos) && res.data.youtube_videos.length > 0) {
+        levels["General"] = levels["General"] || {};
+        levels["General"].youtube_videos = (levels["General"].youtube_videos || []).concat(res.data.youtube_videos);
+      }
+
+      // Calculate totals
+      const totalModules = Object.values(levels).reduce((sum, level) => sum + (level.modules?.length || 0), 0);
+      const totalQuizzes = Object.values(levels).reduce((sum, level) => sum + (level.quiz?.length || 0), 0);
 
       setTopic(res.topic || res.data?.topic || "Unknown Topic");
       setData({
-        modules: mergedModules,
-        quiz: mergedQuizzes,
-        coding_problems: mergedCoding,
-        youtube_videos: mergedVideos
+        levels,
+        totalModules,
+        totalQuizzes,
       });
 
       loadProgress(id);
@@ -158,8 +159,8 @@ function TopicViewPage() {
     doc.setFont("helvetica", "normal");
     doc.text(`Completed on: ${new Date().toLocaleDateString()}`, 105, 130, { align: "center" });
 
-    doc.text(`Modules Completed: ${progress.modulesRead.length}/${data.modules.length}`, 105, 150, { align: "center" });
-    doc.text(`Quizzes Completed: ${progress.quizzesCompleted.length}/${data.quiz.length}`, 105, 165, { align: "center" });
+    doc.text(`Modules Completed: ${progress.modulesRead.length}/${data.totalModules}`, 105, 150, { align: "center" });
+    doc.text(`Quizzes Completed: ${progress.quizzesCompleted.length}/${data.totalQuizzes}`, 105, 165, { align: "center" });
 
     doc.setFontSize(16);
     doc.setFont("helvetica", "bold");
@@ -173,7 +174,7 @@ function TopicViewPage() {
   };
 
   const totalProgress = (progress?.modulesRead?.length || 0) + (progress?.quizzesCompleted?.length || 0);
-  const totalItems = (data?.modules?.length || 0) + (data?.quiz?.length || 0);
+  const totalItems = data.totalModules + data.totalQuizzes;
 
   if (loading) {
     return (
@@ -257,108 +258,127 @@ function TopicViewPage() {
         <div className="space-y-8">
           <ProgressCard topic={topic} totalProgress={totalProgress} totalItems={totalItems} />
 
-          {/* Modules */}
-          {Array.isArray(data?.modules) && data.modules.length > 0 && (
-            <Card className="p-8 shadow-xl border-0 bg-white/90 backdrop-blur-lg rounded-2xl">
-              <div className="flex items-center justify-between mb-8">
-                <div className="flex items-center gap-4">
-                  <div className="w-12 h-12 bg-gradient-to-br from-blue-500 to-cyan-600 rounded-xl flex items-center justify-center shadow-lg">
-                    <BookOpen className="text-white" size={24} />
-                  </div>
-                  <h3 className="text-3xl font-black text-gray-900">Learning Modules</h3>
-                </div>
-                <Badge variant="default" className="text-base px-4 py-2">
-                  {progress.modulesRead.length}/{data.modules.length} Complete
-                </Badge>
-              </div>
-              <div className="space-y-4">
-                {data.modules.map((module, index) => (
-                  <ModuleCard
-                    key={index}
-                    module={module}
-                    index={index}
-                    isRead={progress.modulesRead.includes(index)}
-                    onMarkRead={() => updateProgress('module', index)}
-                  />
-                ))}
-              </div>
-            </Card>
-          )}
+          {/* Levels */}
+          {(() => {
+            let moduleIndex = 0;
+            let quizIndex = 0;
+            return Object.entries(data.levels).map(([levelName, levelData]) => (
+              <div key={levelName} className="space-y-8">
+                <h2 className="text-4xl font-black text-gray-900">{levelName}</h2>
 
-          {/* Quizzes */}
-          {Array.isArray(data?.quiz) && data.quiz.length > 0 && (
-            <Card className="p-8 shadow-xl border-0 bg-white/90 backdrop-blur-lg rounded-2xl">
-              <div className="flex items-center justify-between mb-8">
-                <div className="flex items-center gap-4">
-                  <div className="w-12 h-12 bg-gradient-to-br from-purple-500 to-pink-600 rounded-xl flex items-center justify-center shadow-lg">
-                    <CheckCircle className="text-white" size={24} />
-                  </div>
-                  <h3 className="text-3xl font-black text-gray-900">Knowledge Check</h3>
-                </div>
-                <Badge variant="warning" className="text-base px-4 py-2">
-                  {progress.quizzesCompleted.length}/{data.quiz.length} Answered
-                </Badge>
-              </div>
-              <div className="space-y-5">
-                {data.quiz.map((q, index) => (
-                  <QuizCard
-                    key={index}
-                    quiz={q}
-                    index={index}
-                    isCompleted={progress.quizzesCompleted.includes(index)}
-                    onMarkComplete={(selectedAnswer) => updateProgress('quiz', index, selectedAnswer)}
-                    userAnswer={quizAnswers[index.toString()]}
-                  />
-                ))}
-              </div>
-            </Card>
-          )}
-
-          {/* Coding Problems
-          {Array.isArray(data?.coding_problems) && data.coding_problems.length > 0 && (
-            <Card className="p-8 shadow-xl border-0 bg-white/90 backdrop-blur-lg rounded-2xl">
-              <div className="flex items-center gap-4 mb-8">
-                <div className="w-12 h-12 bg-gradient-to-br from-indigo-500 to-blue-600 rounded-xl flex items-center justify-center shadow-lg">
-                  <Code className="text-white" size={24} />
-                </div>
-                <h3 className="text-3xl font-black text-gray-900">Coding Challenges</h3>
-              </div>
-              <div className="space-y-5">
-                {data.coding_problems.map((prob, index) => (
-                  <CodingProblemCard key={index} problem={prob} index={index} />
-                ))}
-              </div>
-            </Card>
-          )} */}
-
-          {/* YouTube Videos */}
-          {Array.isArray(data?.youtube_videos) && data.youtube_videos.length > 0 && (
-            <Card className="p-8 shadow-xl border-0 bg-white/90 backdrop-blur-lg rounded-2xl">
-              <div className="flex items-center gap-4 mb-8">
-                <div className="w-12 h-12 bg-gradient-to-br from-red-500 to-pink-600 rounded-xl flex items-center justify-center shadow-lg">
-                  <Video className="text-white" size={24} />
-                </div>
-                <h3 className="text-3xl font-black text-gray-900">Video Resources</h3>
-              </div>
-              <div className="grid gap-4">
-                {data.youtube_videos.map((video, index) => (
-                  <a
-                    key={index}
-                    href={video}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="flex items-center gap-4 p-6 bg-gradient-to-r from-red-50 to-pink-50 hover:from-red-100 hover:to-pink-100 rounded-xl transition-all duration-300 group shadow-sm hover:shadow-md"
-                  >
-                    <div className="w-14 h-14 bg-gradient-to-br from-red-600 to-pink-600 rounded-xl flex items-center justify-center flex-shrink-0 shadow-lg group-hover:scale-110 transition-transform">
-                      <Video className="text-white" size={24} />
+                {/* Modules */}
+                {levelData.modules && levelData.modules.length > 0 && (
+                  <Card className="p-8 shadow-xl border-0 bg-white/90 backdrop-blur-lg rounded-2xl">
+                    <div className="flex items-center justify-between mb-8">
+                      <div className="flex items-center gap-4">
+                        <div className="w-12 h-12 bg-gradient-to-br from-blue-500 to-cyan-600 rounded-xl flex items-center justify-center shadow-lg">
+                          <BookOpen className="text-white" size={24} />
+                        </div>
+                        <h3 className="text-3xl font-black text-gray-900">Learning Modules</h3>
+                      </div>
+                      <Badge variant="default" className="text-base px-4 py-2">
+                        {progress.modulesRead.filter(idx => idx >= moduleIndex && idx < moduleIndex + levelData.modules.length).length}/{levelData.modules.length} Complete
+                      </Badge>
                     </div>
-                    <span className="text-gray-700 group-hover:text-blue-600 transition-colors flex-1 truncate font-medium text-lg">{video}</span>
-                    <span className="text-2xl text-gray-400 group-hover:text-blue-600 group-hover:translate-x-2 transition-all">→</span>
-                  </a>
-                ))}
+                    <div className="space-y-4">
+                      {levelData.modules.map((module, localIndex) => {
+                        const globalIndex = moduleIndex + localIndex;
+                        return (
+                          <ModuleCard
+                            key={globalIndex}
+                            module={module}
+                            index={globalIndex}
+                            isRead={progress.modulesRead.includes(globalIndex)}
+                            onMarkRead={() => updateProgress('module', globalIndex)}
+                          />
+                        );
+                      })}
+                    </div>
+                    {(() => { moduleIndex += levelData.modules.length; return null; })()}
+                  </Card>
+                )}
+
+                {/* Quizzes */}
+                {levelData.quiz && levelData.quiz.length > 0 && (
+                  <Card className="p-8 shadow-xl border-0 bg-white/90 backdrop-blur-lg rounded-2xl">
+                    <div className="flex items-center justify-between mb-8">
+                      <div className="flex items-center gap-4">
+                        <div className="w-12 h-12 bg-gradient-to-br from-purple-500 to-pink-600 rounded-xl flex items-center justify-center shadow-lg">
+                          <CheckCircle className="text-white" size={24} />
+                        </div>
+                        <h3 className="text-3xl font-black text-gray-900">Knowledge Check</h3>
+                      </div>
+                      <Badge variant="warning" className="text-base px-4 py-2">
+                        {progress.quizzesCompleted.filter(idx => idx >= quizIndex && idx < quizIndex + levelData.quiz.length).length}/{levelData.quiz.length} Answered
+                      </Badge>
+                    </div>
+                    <div className="space-y-5">
+                      {levelData.quiz.map((q, localIndex) => {
+                        const globalIndex = quizIndex + localIndex;
+                        return (
+                          <QuizCard
+                            key={globalIndex}
+                            quiz={q}
+                            index={globalIndex}
+                            isCompleted={progress.quizzesCompleted.includes(globalIndex)}
+                            onMarkComplete={(selectedAnswer) => updateProgress('quiz', globalIndex, selectedAnswer)}
+                            userAnswer={quizAnswers[globalIndex.toString()]}
+                          />
+                        );
+                      })}
+                    </div>
+                    {(() => { quizIndex += levelData.quiz.length; return null; })()}
+                  </Card>
+                )}
+
+                {/* Coding Problems */}
+                {levelData.coding_problems && levelData.coding_problems.length > 0 && (
+                  <Card className="p-8 shadow-xl border-0 bg-white/90 backdrop-blur-lg rounded-2xl">
+                    <div className="flex items-center gap-4 mb-8">
+                      <div className="w-12 h-12 bg-gradient-to-br from-indigo-500 to-blue-600 rounded-xl flex items-center justify-center shadow-lg">
+                        <Code className="text-white" size={24} />
+                      </div>
+                      <h3 className="text-3xl font-black text-gray-900">Coding Challenges</h3>
+                    </div>
+                    <div className="space-y-5">
+                      {levelData.coding_problems.map((prob, index) => (
+                        <CodingProblemCard key={index} problem={prob} index={index} />
+                      ))}
+                    </div>
+                  </Card>
+                )}
+
+                {/* YouTube Videos */}
+                {levelData.youtube_videos && levelData.youtube_videos.length > 0 && (
+                  <Card className="p-8 shadow-xl border-0 bg-white/90 backdrop-blur-lg rounded-2xl">
+                    <div className="flex items-center gap-4 mb-8">
+                      <div className="w-12 h-12 bg-gradient-to-br from-red-500 to-pink-600 rounded-xl flex items-center justify-center shadow-lg">
+                        <Video className="text-white" size={24} />
+                      </div>
+                      <h3 className="text-3xl font-black text-gray-900">Video Resources</h3>
+                    </div>
+                    <div className="grid gap-4">
+                      {levelData.youtube_videos.map((video, index) => (
+                        <a
+                          key={index}
+                          href={video}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="flex items-center gap-4 p-6 bg-gradient-to-r from-red-50 to-pink-50 hover:from-red-100 hover:to-pink-100 rounded-xl transition-all duration-300 group shadow-sm hover:shadow-md"
+                        >
+                          <div className="w-14 h-14 bg-gradient-to-br from-red-600 to-pink-600 rounded-xl flex items-center justify-center flex-shrink-0 shadow-lg group-hover:scale-110 transition-transform">
+                            <Video className="text-white" size={24} />
+                          </div>
+                          <span className="text-gray-700 group-hover:text-blue-600 transition-colors flex-1 truncate font-medium text-lg">{video}</span>
+                          <span className="text-2xl text-gray-400 group-hover:text-blue-600 group-hover:translate-x-2 transition-all">→</span>
+                        </a>
+                      ))}
+                    </div>
+                  </Card>
+                )}
               </div>
-            </Card>
-          )}
+            ));
+          })()}
         </div>
       </div>
     </div>

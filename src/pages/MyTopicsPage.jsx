@@ -118,7 +118,7 @@ const TopicCard = ({ search, onView, onDelete }) => {
           <div className="flex flex-wrap items-center gap-4 text-base text-gray-600">
             <span className="flex items-center gap-2"><span>📚</span> Learning modules</span>
             <span className="flex items-center gap-2"><span>🧠</span> Knowledge checks</span>
-            <span className="flex items-center gap-2"><span>💻</span> Coding challenges</span>
+            {/* <span className="flex items-center gap-2"><span>💻</span> Coding challenges</span> */}
             <span className="flex items-center gap-2"><span>🎥</span> Video resources</span>
           </div>
         </div>
