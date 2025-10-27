@@ -304,7 +304,7 @@ function TopicViewPage() {
             </Card>
           )}
 
-          {/* Coding Problems */}
+          {/* Coding Problems
           {Array.isArray(data?.coding_problems) && data.coding_problems.length > 0 && (
             <Card className="p-8 shadow-xl border-0 bg-white/90 backdrop-blur-lg rounded-2xl">
               <div className="flex items-center gap-4 mb-8">
@@ -319,7 +319,7 @@ function TopicViewPage() {
                 ))}
               </div>
             </Card>
-          )}
+          )} */}
 
           {/* YouTube Videos */}
           {Array.isArray(data?.youtube_videos) && data.youtube_videos.length > 0 && (
