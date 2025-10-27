@@ -12,7 +12,7 @@ import Loader from "../components/Loader";
 import TopicHeader from "../components/TopicHeader";
 import ProgressCard from "../components/ProgressCard";
 import ModuleCard from "../components/ModuleCard";
-import QuizCard from "../components/QuizCard";
+import QuizCard from "../components/Quiz";
 import CodingProblemCard from "../components/CodingProblemCard";
 
 function TopicViewPage() {
@@ -32,6 +32,7 @@ function TopicViewPage() {
     modulesRead: [],
     quizzesCompleted: []
   });
+  const [quizAnswers, setQuizAnswers] = useState({});
 
   useEffect(() => {
     loadTopic();
@@ -94,18 +95,24 @@ function TopicViewPage() {
         modulesRead: Array.isArray(prog.progress?.modulesRead) ? prog.progress.modulesRead : [],
         quizzesCompleted: Array.isArray(prog.progress?.quizzesCompleted) ? prog.progress.quizzesCompleted : []
       });
+      setQuizAnswers(prog.quizAnswers || {});
     } catch (err) {
       console.error('Error loading progress:', err);
     }
   };
 
-  const updateProgress = async (type, index) => {
+  const updateProgress = async (type, index, selectedAnswer = null) => {
     if (!id) return;
     const newProgress = { ...progress };
+    const newQuizAnswers = { ...quizAnswers };
+
     if (type === 'module') {
       if (!newProgress.modulesRead.includes(index)) newProgress.modulesRead.push(index);
     } else if (type === 'quiz') {
       if (!newProgress.quizzesCompleted.includes(index)) newProgress.quizzesCompleted.push(index);
+      if (selectedAnswer) {
+        newQuizAnswers[index.toString()] = selectedAnswer;
+      }
     }
 
     try {
@@ -115,8 +122,10 @@ function TopicViewPage() {
           modulesRead: newProgress.modulesRead,
           quizzesCompleted: newProgress.quizzesCompleted,
         },
+        quizAnswers: newQuizAnswers,
       });
       setProgress(newProgress);
+      setQuizAnswers(newQuizAnswers);
     } catch (err) {
       console.error('Error updating progress:', err);
     }
@@ -297,7 +306,8 @@ function TopicViewPage() {
                     quiz={q}
                     index={index}
                     isCompleted={progress.quizzesCompleted.includes(index)}
-                    onMarkComplete={() => updateProgress('quiz', index)}
+                    onMarkComplete={(selectedAnswer) => updateProgress('quiz', index, selectedAnswer)}
+                    userAnswer={quizAnswers[index.toString()]}
                   />
                 ))}
               </div>
