@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { UserPlus, Mail, Lock, User, Sparkles, BookOpen, Brain, Trophy, Zap, Check } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
 import { api } from '../utils/api';
+import { toast } from 'react-toastify';
 
 // Floating Icon Component
 const FloatingIcon = ({ icon: Icon, className = "", delay = 0 }) => (

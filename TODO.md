@@ -1,11 +1,10 @@
-- [x] Update import in TopicViewPage.jsx to use interactive QuizCard from Quiz.jsx
-- [x] Modify Quiz component to mark as complete regardless of correctness and pass selected answer
-- [x] Update updateProgress function to accept selectedAnswer parameter
-- [x] Update onMarkComplete call to pass selectedAnswer
-- [x] Add red background for incorrect answers and display user's selected answer
-- [x] Update backend Progress model to store quiz answers separately
-- [x] Update progress routes to handle quizAnswers
-- [x] Add quizAnswers state and load/save functionality in TopicViewPage
-- [x] Pass userAnswer prop to QuizCard and initialize state with previous answers
-- [x] Always display both user's selected answer and correct answer when quiz is completed
-- [x] Test the quiz functionality to ensure auto-marking on any answer and persistence (Dev server running on http://localhost:5174/)
+# TODO: Add Toast Notifications for Login, Logout, and Signup
+
+## Steps to Complete
+
+- [x] Add CSS import for React Toastify in src/main.jsx
+- [x] Add ToastContainer to src/App.jsx
+- [x] Add logout success toast in src/contexts/AuthContext.jsx
+- [x] Add login success toast in src/components/Login.jsx
+- [x] Add signup success toast in src/components/Signup.jsx
+- [x] Test the notifications by running the app and performing login, logout, and signup actions

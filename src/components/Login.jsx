@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Sparkles, Zap, Brain, LogIn } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
 import { api } from '../utils/api';
+import { toast } from 'react-toastify';
 
 // New reusable component for floating icons (modern touch)
 const FloatingIcon = ({ icon: Icon, className = "", delay = 0 }) => (

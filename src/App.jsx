@@ -1,5 +1,6 @@
 import React from 'react';
 import { Routes, Route, BrowserRouter } from 'react-router-dom';
+import { ToastContainer } from 'react-toastify';
 import { AuthProvider } from './contexts/AuthContext';
 import ProtectedRoute from './components/ProtectedRoute';
 import LoginPage from './pages/LoginPage';
@@ -22,6 +23,7 @@ function App() {
           <Route path="/my-topics" element={<ProtectedRoute><MyTopicsPage /></ProtectedRoute>} />
           <Route path="/topic/:id" element={<ProtectedRoute><TopicViewPage /></ProtectedRoute>} />
         </Routes>
+        <ToastContainer />
       </AuthProvider>
     </BrowserRouter>
   );
