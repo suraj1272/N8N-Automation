@@ -1,10 +1,13 @@
 import React from 'react';
 import Login from '../components/Login';
+import { toast } from 'react-toastify';
 
 function LoginPage() {
   const handleLogin = (token) => {
-    // Handle login logic, e.g., redirect to dashboard
-    window.location.href = '/dashboard';
+    toast.success('Logged in successfully');
+    setTimeout(() => {
+      window.location.href = '/dashboard';
+    }, 1500); // Delay to allow toast to display
   };
 
   const handleSwitchToSignup = () => {

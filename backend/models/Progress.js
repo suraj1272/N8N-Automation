@@ -3,23 +3,31 @@ const mongoose = require('mongoose');
 const progressSchema = new mongoose.Schema({
   userId: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },
   searchId: { type: mongoose.Schema.Types.ObjectId, ref: 'Search', required: true },
-  
+
   // Changed: Now stores progress for all levels as a flexible object
-  progress: { 
-    type: Map, 
+  progress: {
+    type: Map,
     of: [Number],
-    default: {} 
+    default: {}
+  },
+  // Store quiz answers separately
+  quizAnswers: {
+    type: Map,
+    of: String, // Store the selected answer for each quiz index
+    default: {}
   },
   // Example structure:
+  // progress:
   // {
-  //   "beginner_module": [0, 1, 2],
-  //   "beginner_quiz": [0, 1],
-  //   "medium_module": [0],
-  //   "medium_quiz": [],
-  //   "advanced_module": [],
-  //   "advanced_quiz": []
+  //   "modulesRead": [0, 1, 2],
+  //   "quizzesCompleted": [0, 1],
   // }
-  
+  // quizAnswers:
+  // {
+  //   "0": "Von Neumann Architecture",
+  //   "1": "Harvard Architecture"
+  // }
+
   updatedAt: { type: Date, default: Date.now },
 });
 

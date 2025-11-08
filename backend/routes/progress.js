@@ -14,7 +14,7 @@ router.get('/:searchId', auth, async (req, res) => {
     });
 
     if (!progress) {
-      return res.json({ progress: {} });
+      return res.json({ progress: {}, quizAnswers: {} });
     }
 
     // Convert Map to plain object for JSON response
@@ -25,7 +25,14 @@ router.get('/:searchId', auth, async (req, res) => {
       });
     }
 
-    res.json({ progress: progressObj });
+    const quizAnswersObj = {};
+    if (progress.quizAnswers) {
+      progress.quizAnswers.forEach((value, key) => {
+        quizAnswersObj[key] = value;
+      });
+    }
+
+    res.json({ progress: progressObj, quizAnswers: quizAnswersObj });
   } catch (err) {
     console.error('Error fetching progress:', err.message);
     res.status(500).json({ message: 'Server error', error: err.message });
@@ -36,7 +43,7 @@ router.get('/:searchId', auth, async (req, res) => {
 // @desc    Update progress for a search
 // @access  Private
 router.post('/', auth, async (req, res) => {
-  const { searchId, progress: newProgress } = req.body;
+  const { searchId, progress: newProgress, quizAnswers } = req.body;
 
   if (!searchId || !newProgress) {
     return res.status(400).json({ message: 'searchId and progress are required' });
@@ -54,10 +61,14 @@ router.post('/', auth, async (req, res) => {
         userId: req.user.id,
         searchId,
         progress: new Map(Object.entries(newProgress)),
+        quizAnswers: quizAnswers ? new Map(Object.entries(quizAnswers)) : new Map(),
       });
     } else {
       // Update existing progress
       progress.progress = new Map(Object.entries(newProgress));
+      if (quizAnswers) {
+        progress.quizAnswers = new Map(Object.entries(quizAnswers));
+      }
       progress.updatedAt = Date.now();
     }
 
